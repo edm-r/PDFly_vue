@@ -1,5 +1,73 @@
 import { Link } from 'react-router-dom'
-import { FileStack, Stamp, ShieldCheck } from 'lucide-react'
+import {
+  FileStack,
+  Stamp,
+  Gauge,
+  Scissors,
+  RotateCw,
+  Lock,
+  FileSearch,
+  ShieldCheck,
+} from 'lucide-react'
+
+const MODULES = [
+  {
+    to: '/merge',
+    icon: FileStack,
+    title: 'Fusion PDF',
+    description:
+      "Importez plusieurs fichiers PDF, reordonnez-les par glisser-deposer et obtenez un document unique.",
+    cta: 'Commencer la fusion',
+  },
+  {
+    to: '/watermark',
+    icon: Stamp,
+    title: 'Filigrane PDF',
+    description:
+      "Ajoutez un filigrane texte ou image sur vos documents, avec controle de la position, de l'opacite et de la rotation.",
+    cta: 'Ajouter un filigrane',
+  },
+  {
+    to: '/compress',
+    icon: Gauge,
+    title: 'Compression PDF',
+    description:
+      'Reduisez la taille de vos fichiers PDF selon le niveau de compression choisi.',
+    cta: 'Compresser un fichier',
+  },
+  {
+    to: '/split',
+    icon: Scissors,
+    title: 'Decoupage PDF',
+    description:
+      'Decoupez un document en plusieurs fichiers par plages, par nombre de pages ou par selection.',
+    cta: 'Decouper un document',
+  },
+  {
+    to: '/rotate',
+    icon: RotateCw,
+    title: 'Rotation PDF',
+    description:
+      "Faites pivoter tout ou partie des pages d'un document, avec apercu immediat de l'orientation.",
+    cta: 'Faire pivoter un document',
+  },
+  {
+    to: '/protect',
+    icon: Lock,
+    title: 'Protection PDF',
+    description:
+      'Chiffrez un document par mot de passe avec restrictions, ou supprimez la protection d\'un document existant.',
+    cta: 'Proteger ou deverrouiller',
+  },
+  {
+    to: '/extract',
+    icon: FileSearch,
+    title: 'Extraction de contenu',
+    description:
+      "Recuperez le texte (.txt ou .docx) ou toutes les images d'un document PDF.",
+    cta: 'Extraire du contenu',
+  },
+]
 
 export default function Home() {
   return (
@@ -9,49 +77,32 @@ export default function Home() {
           PDFly
         </h1>
         <p className="text-lg text-slate-500 max-w-xl mx-auto">
-          Fusionnez et filigranez vos documents PDF directement dans votre
-          navigateur, sans compte, sans conservation de fichiers.
+          Manipulez vos documents PDF directement dans votre navigateur, sans
+          compte, sans conservation de fichiers.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-14">
-        <Link
-          to="/merge"
-          className="group bg-white rounded-2xl border border-slate-200 p-8 hover:border-blue-400 hover:shadow-md transition-all"
-        >
-          <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-5 group-hover:bg-blue-100 transition-colors">
-            <FileStack size={22} className="text-blue-600" />
-          </div>
-          <h2 className="text-lg font-semibold text-slate-900 mb-2">
-            Fusion PDF
-          </h2>
-          <p className="text-sm text-slate-500 leading-relaxed">
-            Importez plusieurs fichiers PDF, reordonnez-les par glisser-deposer
-            et obtenez un document unique.
-          </p>
-          <span className="inline-block mt-5 text-sm font-medium text-blue-600 group-hover:underline">
-            Commencer la fusion
-          </span>
-        </Link>
-
-        <Link
-          to="/watermark"
-          className="group bg-white rounded-2xl border border-slate-200 p-8 hover:border-blue-400 hover:shadow-md transition-all"
-        >
-          <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-5 group-hover:bg-blue-100 transition-colors">
-            <Stamp size={22} className="text-blue-600" />
-          </div>
-          <h2 className="text-lg font-semibold text-slate-900 mb-2">
-            Filigrane PDF
-          </h2>
-          <p className="text-sm text-slate-500 leading-relaxed">
-            Ajoutez un filigrane texte ou image sur vos documents, avec
-            controle de la position, de l'opacite et de la rotation.
-          </p>
-          <span className="inline-block mt-5 text-sm font-medium text-blue-600 group-hover:underline">
-            Ajouter un filigrane
-          </span>
-        </Link>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-14">
+        {MODULES.map(({ to, icon: Icon, title, description, cta }) => (
+          <Link
+            key={to}
+            to={to}
+            className="group bg-white rounded-2xl border border-slate-200 p-8 hover:border-blue-400 hover:shadow-md transition-all"
+          >
+            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-5 group-hover:bg-blue-100 transition-colors">
+              <Icon size={22} className="text-blue-600" />
+            </div>
+            <h2 className="text-lg font-semibold text-slate-900 mb-2">
+              {title}
+            </h2>
+            <p className="text-sm text-slate-500 leading-relaxed">
+              {description}
+            </p>
+            <span className="inline-block mt-5 text-sm font-medium text-blue-600 group-hover:underline">
+              {cta}
+            </span>
+          </Link>
+        ))}
       </div>
 
       <div className="flex items-start gap-3 bg-slate-50 rounded-xl border border-slate-200 px-6 py-4 max-w-xl mx-auto">

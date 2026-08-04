@@ -57,10 +57,17 @@ export default function DropZone({
           : 'border-slate-300 bg-white hover:border-blue-400 hover:bg-blue-50/40',
       ].join(' ')}
     >
-      <Upload
-        size={32}
-        className={dragging ? 'text-blue-600' : 'text-slate-400'}
-      />
+      <div
+        className={[
+          'w-14 h-14 rounded-full flex items-center justify-center transition-colors',
+          dragging ? 'bg-blue-100' : 'bg-slate-100',
+        ].join(' ')}
+      >
+        <Upload
+          size={24}
+          className={dragging ? 'text-blue-600' : 'text-slate-400'}
+        />
+      </div>
       <div className="text-center">
         <p className="text-sm font-medium text-slate-700">{label}</p>
         <p className="text-xs text-slate-500 mt-0.5">{sublabel}</p>

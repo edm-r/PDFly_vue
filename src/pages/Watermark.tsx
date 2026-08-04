@@ -4,7 +4,7 @@ import { useForm, Controller, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
-  RotateCcw,
+  Stamp,
   Upload,
   Loader2,
   ChevronLeft,
@@ -14,6 +14,11 @@ import DropZone from '../components/DropZone'
 import FileList from '../components/FileList'
 import ProgressBar from '../components/ProgressBar'
 import PDFViewer from '../components/PDFViewer'
+import Card from '../components/Card'
+import PageHeader from '../components/PageHeader'
+import StepToolbar from '../components/StepToolbar'
+import ResultBanner from '../components/ResultBanner'
+import SectionLabel from '../components/SectionLabel'
 import { watermarkApi } from '../api/watermark'
 import { triggerBlobDownload } from '../utils/download'
 import { useToastStore } from '../store/toastStore'
@@ -268,14 +273,11 @@ export default function Watermark() {
 
   return (
     <main className="max-w-5xl mx-auto px-4 py-10">
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-slate-900 mb-1">
-          Filigrane PDF
-        </h1>
-        <p className="text-sm text-slate-500">
-          Ajoutez un filigrane texte ou image sur vos documents.
-        </p>
-      </div>
+      <PageHeader
+        icon={Stamp}
+        title="Filigrane PDF"
+        description="Ajoutez un filigrane texte ou image sur vos documents."
+      />
 
       {step === 'upload' && (
         <DropZone
@@ -291,33 +293,25 @@ export default function Watermark() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
             {/* Left: files + config */}
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-600">
-                  {localFiles.length} fichier{localFiles.length > 1 ? 's' : ''}
-                </p>
-                <button
-                  type="button"
-                  onClick={reset}
-                  className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700"
-                >
-                  <RotateCcw size={12} />
-                  Recommencer
-                </button>
-              </div>
-
-              <FileList
-                files={localFiles}
-                onChange={setLocalFiles}
-                onRemove={(id) =>
-                  setLocalFiles((prev) => prev.filter((f) => f.id !== id))
-                }
+            <Card className="space-y-6">
+              <StepToolbar
+                info={`${localFiles.length} fichier${localFiles.length > 1 ? 's' : ''}`}
+                onReset={reset}
               />
 
-              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-5">
-                <h2 className="text-sm font-semibold text-slate-800">
-                  Configuration du filigrane
-                </h2>
+              <div>
+                <SectionLabel>Fichiers importes</SectionLabel>
+                <FileList
+                  files={localFiles}
+                  onChange={setLocalFiles}
+                  onRemove={(id) =>
+                    setLocalFiles((prev) => prev.filter((f) => f.id !== id))
+                  }
+                />
+              </div>
+
+              <div className="space-y-5 pt-2 border-t border-slate-100">
+                <SectionLabel>Configuration du filigrane</SectionLabel>
 
                 <Field label="Type de filigrane">
                   <Controller
@@ -466,12 +460,12 @@ export default function Watermark() {
               >
                 {startMutation.isPending ? 'Lancement...' : 'Appliquer le filigrane'}
               </button>
-            </div>
+            </Card>
 
             {/* Right: preview */}
-            <div className="space-y-3">
+            <Card className="space-y-3 h-fit">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-slate-700">
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
                   Apercu en direct
                 </p>
                 {previewTotalPages > 1 && (
@@ -519,7 +513,7 @@ export default function Watermark() {
                   </p>
                 )}
               </div>
-            </div>
+            </Card>
           </div>
         </form>
       )}
@@ -530,18 +524,11 @@ export default function Watermark() {
 
       {step === 'result' && operationId && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-green-700 bg-green-50 px-3 py-1.5 rounded-full border border-green-200">
-              Filigrane applique
-            </p>
-            <button
-              onClick={reset}
-              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700"
-            >
-              <RotateCcw size={12} />
-              Nouveau filigrane
-            </button>
-          </div>
+          <ResultBanner
+            message="Filigrane applique"
+            onReset={reset}
+            resetLabel="Nouveau filigrane"
+          />
           <PDFViewer
             url={watermarkApi.viewUrl(operationId)}
             onDownload={handleDownload}

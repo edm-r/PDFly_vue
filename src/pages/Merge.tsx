@@ -1,10 +1,15 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { RotateCcw } from 'lucide-react'
+import { FileStack } from 'lucide-react'
 import DropZone from '../components/DropZone'
 import FileList from '../components/FileList'
 import ProgressBar from '../components/ProgressBar'
 import PDFViewer from '../components/PDFViewer'
+import Card from '../components/Card'
+import PageHeader from '../components/PageHeader'
+import StepToolbar from '../components/StepToolbar'
+import ResultBanner from '../components/ResultBanner'
+import SectionLabel from '../components/SectionLabel'
 import { mergeApi } from '../api/merge'
 import { triggerBlobDownload } from '../utils/download'
 import { useToastStore } from '../store/toastStore'
@@ -124,14 +129,11 @@ export default function Merge() {
 
   return (
     <main className="max-w-2xl mx-auto px-4 py-10">
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-slate-900 mb-1">
-          Fusion de PDFs
-        </h1>
-        <p className="text-sm text-slate-500">
-          Importez vos fichiers, ordonnez-les et generez un document unique.
-        </p>
-      </div>
+      <PageHeader
+        icon={FileStack}
+        title="Fusion de PDFs"
+        description="Importez vos fichiers, ordonnez-les et generez un document unique."
+      />
 
       {step === 'upload' && (
         <DropZone
@@ -142,66 +144,48 @@ export default function Merge() {
         />
       )}
 
-      {(step === 'configure' || step === 'processing') && (
-        <div className="space-y-6">
-          {step === 'configure' && (
-            <>
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-600">
-                  {localFiles.length} fichier{localFiles.length > 1 ? 's' : ''} - reordonnez par glisser-deposer
-                </p>
-                <button
-                  onClick={reset}
-                  className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700"
-                >
-                  <RotateCcw size={12} />
-                  Recommencer
-                </button>
-              </div>
+      {step === 'configure' && (
+        <Card className="space-y-6">
+          <StepToolbar
+            info={`${localFiles.length} fichier${localFiles.length > 1 ? 's' : ''} - reordonnez par glisser-deposer`}
+            onReset={reset}
+          />
 
-              <FileList
-                files={localFiles}
-                onChange={setLocalFiles}
-                onRemove={handleRemove}
-              />
+          <div>
+            <SectionLabel>Fichiers importes</SectionLabel>
+            <FileList
+              files={localFiles}
+              onChange={setLocalFiles}
+              onRemove={handleRemove}
+            />
+          </div>
 
-              <DropZone
-                onFiles={handleAddMore}
-                disabled={addFilesMutation.isPending}
-                label="Ajouter d'autres fichiers"
-                sublabel="glisser-deposer ou cliquer"
-              />
+          <DropZone
+            onFiles={handleAddMore}
+            disabled={addFilesMutation.isPending}
+            label="Ajouter d'autres fichiers"
+            sublabel="glisser-deposer ou cliquer"
+          />
 
-              <button
-                onClick={() => startMutation.mutate()}
-                disabled={localFiles.length < 2 || startMutation.isPending}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium rounded-xl transition-colors"
-              >
-                {startMutation.isPending ? 'Lancement...' : 'Fusionner'}
-              </button>
-            </>
-          )}
-
-          {step === 'processing' && (
-            <ProgressBar label="Fusion en cours..." />
-          )}
-        </div>
+          <button
+            onClick={() => startMutation.mutate()}
+            disabled={localFiles.length < 2 || startMutation.isPending}
+            className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium rounded-xl transition-colors"
+          >
+            {startMutation.isPending ? 'Lancement...' : 'Fusionner'}
+          </button>
+        </Card>
       )}
+
+      {step === 'processing' && <ProgressBar label="Fusion en cours..." />}
 
       {step === 'result' && operationId && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-green-700 bg-green-50 px-3 py-1.5 rounded-full border border-green-200">
-              Fusion terminee
-            </p>
-            <button
-              onClick={reset}
-              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700"
-            >
-              <RotateCcw size={12} />
-              Nouvelle fusion
-            </button>
-          </div>
+          <ResultBanner
+            message="Fusion terminee"
+            onReset={reset}
+            resetLabel="Nouvelle fusion"
+          />
 
           <PDFViewer
             url={mergeApi.viewUrl(operationId)}
