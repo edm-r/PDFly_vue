@@ -54,6 +54,7 @@ export interface CompressionConfig {
   compression_level: CompressionLevel
   original_size_bytes: number
   compressed_size_bytes: number | null
+  used_jbig2_reencoding: boolean
 }
 
 export type SplitMode = 'ranges' | 'every_n_pages' | 'page_selection'

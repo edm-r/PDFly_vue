@@ -80,6 +80,25 @@ export default function Split() {
     },
   })
 
+  const handleFiles = useCallback(
+    (files: File[]) => {
+      // DropZone ignore la restriction "multiple" lors d'un glisser-deposer
+      // (elle ne s'applique qu'au selecteur de fichiers natif) : sans cette
+      // verification explicite, deposer 2 fichiers enverrait silencieusement
+      // le premier au serveur et ignorerait le second, sans aucun retour a
+      // l'utilisateur.
+      if (files.length > 1) {
+        toast.add(
+          'error',
+          'Le decoupage ne traite qu\'un seul fichier a la fois.'
+        )
+        return
+      }
+      uploadMutation.mutate(files)
+    },
+    [uploadMutation, toast]
+  )
+
   const startMutation = useMutation({
     mutationFn: () => {
       const config =
@@ -209,7 +228,7 @@ export default function Split() {
 
       {step === 'upload' && (
         <DropZone
-          onFiles={(files) => uploadMutation.mutate(files)}
+          onFiles={handleFiles}
           multiple={false}
           disabled={uploadMutation.isPending}
           label="Deposez votre fichier PDF ici"

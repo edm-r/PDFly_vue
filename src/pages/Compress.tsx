@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { Gauge, FileArchive } from 'lucide-react'
+import { Gauge, FileArchive, ScanText } from 'lucide-react'
 import DropZone from '../components/DropZone'
 import ProgressBar from '../components/ProgressBar'
 import PDFViewer from '../components/PDFViewer'
@@ -252,6 +252,13 @@ export default function Compress() {
                 </div>
               </div>
             </Card>
+          )}
+
+          {config?.used_jbig2_reencoding && (
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+              <ScanText size={14} className="shrink-0 text-slate-400" />
+              Recompression optimisee appliquee aux pages scannees.
+            </div>
           )}
 
           {fileCount === 1 ? (

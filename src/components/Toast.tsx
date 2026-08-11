@@ -2,7 +2,10 @@ import { X, CheckCircle, AlertCircle, Info } from 'lucide-react'
 import { useToastStore } from '../store/toastStore'
 import type { ToastType } from '../store/toastStore'
 
-const styles: Record<ToastType, { bg: string; icon: React.FC<{ size?: number }> }> = {
+const styles: Record<
+  ToastType,
+  { bg: string; icon: React.FC<{ size?: number; className?: string }> }
+> = {
   success: { bg: 'bg-green-50 border-green-200 text-green-800', icon: CheckCircle },
   error: { bg: 'bg-red-50 border-red-200 text-red-800', icon: AlertCircle },
   info: { bg: 'bg-blue-50 border-blue-200 text-blue-800', icon: Info },

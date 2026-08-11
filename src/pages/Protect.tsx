@@ -107,7 +107,12 @@ export default function Protect() {
     setDownloading(true)
     try {
       const blob = await protectApi.download(operationId)
-      const filename = action === 'protect' ? 'protected.pdf' : 'unlocked.pdf'
+      const filename =
+        action === 'protect'
+          ? fileCount > 1
+            ? 'protected.zip'
+            : 'protected.pdf'
+          : 'unlocked.pdf'
       await triggerBlobDownload(blob, filename)
       toast.add('success', 'Fichier telecharge avec succes.')
       reset()
@@ -118,7 +123,7 @@ export default function Protect() {
     } finally {
       setDownloading(false)
     }
-  }, [operationId, action, toast, reset])
+  }, [operationId, action, fileCount, toast, reset])
 
   const inputClass =
     'w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white'
@@ -339,16 +344,20 @@ export default function Protect() {
                 <ShieldCheck size={22} className="text-green-600" />
               </div>
               <p className="text-sm text-slate-500 text-center px-6">
-                Votre document est maintenant chiffre. La previsualisation
-                n'est pas disponible pour un fichier protege : telechargez-le
-                pour l'ouvrir avec le mot de passe defini.
+                {fileCount > 1
+                  ? `Vos ${fileCount} documents sont maintenant chiffres. La previsualisation n'est pas disponible pour des fichiers proteges : telechargez l'archive ZIP pour les ouvrir avec le mot de passe defini.`
+                  : "Votre document est maintenant chiffre. La previsualisation n'est pas disponible pour un fichier protege : telechargez-le pour l'ouvrir avec le mot de passe defini."}
               </p>
               <button
                 onClick={handleDownload}
                 disabled={downloading}
                 className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-medium rounded-lg transition-colors"
               >
-                {downloading ? 'Telechargement...' : 'Telecharger'}
+                {downloading
+                  ? 'Telechargement...'
+                  : fileCount > 1
+                  ? "Telecharger l'archive ZIP"
+                  : 'Telecharger'}
               </button>
               {(!allowPrinting || !allowCopying) && (
                 <p className="text-xs text-slate-400 text-center px-6 max-w-md">

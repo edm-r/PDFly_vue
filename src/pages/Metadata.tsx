@@ -12,7 +12,7 @@ import SectionLabel from '../components/SectionLabel'
 import { metadataApi } from '../api/metadata'
 import { triggerBlobDownload } from '../utils/download'
 import { useToastStore } from '../store/toastStore'
-import type { Operation } from '../types'
+import type { Operation, OriginalMetadata } from '../types'
 
 type Step = 'upload' | 'configure' | 'processing' | 'result'
 
@@ -36,6 +36,12 @@ export default function Metadata() {
   const [author, setAuthor] = useState('')
   const [subject, setSubject] = useState('')
   const [keywords, setKeywords] = useState('')
+  // Capture locale de l'instantane des metadonnees d'origine au moment de
+  // l'upload : la requete `operation` ci-dessous n'est activee qu'aux
+  // etapes processing/result, jamais pendant configure, donc le panneau
+  // "Informations d'origine" (rendu uniquement pendant configure) ne
+  // pourrait sinon jamais s'afficher.
+  const [originalMetadata, setOriginalMetadata] = useState<OriginalMetadata | null>(null)
 
   const { data: operation } = useQuery<Operation>({
     queryKey: ['metadata', operationId],
@@ -64,6 +70,7 @@ export default function Metadata() {
       setOperationId(op.id)
       setFileCount(op.input_files.length)
       const original = op.metadata_config?.original_metadata
+      setOriginalMetadata(original ?? null)
       setTitle(original?.title ?? '')
       setAuthor(original?.author ?? '')
       setSubject(original?.subject ?? '')
@@ -104,6 +111,7 @@ export default function Metadata() {
     setAuthor('')
     setSubject('')
     setKeywords('')
+    setOriginalMetadata(null)
   }, [])
 
   const handleDownload = useCallback(async () => {
@@ -124,7 +132,7 @@ export default function Metadata() {
     }
   }, [operationId, fileCount, toast, reset])
 
-  const original = operation?.metadata_config?.original_metadata
+  const original = originalMetadata
   const inputClass =
     'w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white disabled:opacity-50 disabled:bg-slate-50'
 
