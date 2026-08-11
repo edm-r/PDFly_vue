@@ -13,7 +13,13 @@ import SectionLabel from '../components/SectionLabel'
 import { mergeApi } from '../api/merge'
 import { triggerBlobDownload } from '../utils/download'
 import { useToastStore } from '../store/toastStore'
-import type { Operation, InputFile } from '../types'
+import type { Operation, InputFile, TargetFormat } from '../types'
+
+const TARGET_FORMATS: { value: TargetFormat; label: string }[] = [
+  { value: 'a4', label: 'A4' },
+  { value: 'letter', label: 'Lettre US' },
+  { value: 'first_page', label: '1ere page du 1er document' },
+]
 
 type Step = 'upload' | 'configure' | 'processing' | 'result'
 
@@ -24,6 +30,8 @@ export default function Merge() {
   const [localFiles, setLocalFiles] = useState<InputFile[]>([])
   const [step, setStep] = useState<Step>('upload')
   const [downloading, setDownloading] = useState(false)
+  const [normalizePageSize, setNormalizePageSize] = useState(false)
+  const [targetFormat, setTargetFormat] = useState<TargetFormat>('a4')
 
   const { data: operation } = useQuery<Operation>({
     queryKey: ['merge', operationId],
@@ -61,6 +69,12 @@ export default function Merge() {
       const order = localFiles.map((f, i) => ({ id: f.id, order_index: i }))
       return mergeApi
         .updateOrder(operationId!, order)
+        .then(() =>
+          mergeApi.saveConfig(operationId!, {
+            normalize_page_size: normalizePageSize,
+            target_format: targetFormat,
+          })
+        )
         .then(() => mergeApi.start(operationId!))
     },
     onSuccess: () => setStep('processing'),
@@ -98,9 +112,30 @@ export default function Merge() {
   )
 
   const handleRemove = useCallback(
-    (id: string) => setLocalFiles((prev) => prev.filter((f) => f.id !== id)),
-    []
+    (id: string) => {
+      const previous = localFiles
+      setLocalFiles((prev) => prev.filter((f) => f.id !== id))
+      if (!operationId) return
+      // Suppression persistee cote serveur : sans cela, le fichier
+      // "retire" reste stocke en base et reapparaitrait a l'ajout
+      // d'un nouveau fichier ou a toute autre resynchronisation.
+      mergeApi.removeFile(operationId, id).catch((e) => {
+        setLocalFiles(previous)
+        const msg =
+          e?.response?.data?.error ?? 'Erreur lors de la suppression.'
+        toast.add('error', msg)
+      })
+    },
+    [operationId, localFiles, toast]
   )
+
+  const reset = useCallback(() => {
+    setStep('upload')
+    setOperationId(null)
+    setLocalFiles([])
+    setNormalizePageSize(false)
+    setTargetFormat('a4')
+  }, [])
 
   const handleDownload = useCallback(async () => {
     if (!operationId) return
@@ -109,9 +144,7 @@ export default function Merge() {
       const blob = await mergeApi.download(operationId)
       await triggerBlobDownload(blob, 'merged.pdf')
       toast.add('success', 'Fichier telecharge avec succes.')
-      setStep('upload')
-      setOperationId(null)
-      setLocalFiles([])
+      reset()
     } catch (e) {
       const msg =
         e instanceof Error ? e.message : 'Erreur lors du telechargement.'
@@ -119,13 +152,7 @@ export default function Merge() {
     } finally {
       setDownloading(false)
     }
-  }, [operationId, toast])
-
-  const reset = () => {
-    setStep('upload')
-    setOperationId(null)
-    setLocalFiles([])
-  }
+  }, [operationId, toast, reset])
 
   return (
     <main className="max-w-2xl mx-auto px-4 py-10">
@@ -166,6 +193,42 @@ export default function Merge() {
             label="Ajouter d'autres fichiers"
             sublabel="glisser-deposer ou cliquer"
           />
+
+          <div>
+            <SectionLabel>Mise en page</SectionLabel>
+            <label className="flex items-center gap-2 text-sm text-slate-700 mb-3">
+              <input
+                type="checkbox"
+                checked={normalizePageSize}
+                onChange={(e) => setNormalizePageSize(e.target.checked)}
+                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              />
+              Uniformiser la taille des pages
+            </label>
+            {normalizePageSize && (
+              <div className="flex flex-wrap gap-2">
+                {TARGET_FORMATS.map((f) => (
+                  <button
+                    key={f.value}
+                    type="button"
+                    onClick={() => setTargetFormat(f.value)}
+                    className={[
+                      'flex-1 py-2 px-3 rounded-lg border text-sm font-medium transition-colors',
+                      targetFormat === f.value
+                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                        : 'border-slate-200 text-slate-600 hover:border-slate-300',
+                    ].join(' ')}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-slate-400 mt-2">
+              Les pages sont mises a l'echelle sans deformation puis
+              centrees ; des marges blanches completent si necessaire.
+            </p>
+          </div>
 
           <button
             onClick={() => startMutation.mutate()}

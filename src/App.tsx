@@ -11,6 +11,7 @@ import Split from './pages/Split'
 import Rotate from './pages/Rotate'
 import Protect from './pages/Protect'
 import Extract from './pages/Extract'
+import Metadata from './pages/Metadata'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,6 +36,7 @@ export default function App() {
                 <Route path="/rotate" element={<Rotate />} />
                 <Route path="/protect" element={<Protect />} />
                 <Route path="/extract" element={<Extract />} />
+                <Route path="/metadata" element={<Metadata />} />
               </Routes>
             </ErrorBoundary>
           </div>

@@ -1,8 +1,16 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { FileSearch, FileText, Images, Download } from 'lucide-react'
+import {
+  FileSearch,
+  FileText,
+  ScanText,
+  ScanSearch,
+  Images,
+  Download,
+} from 'lucide-react'
 import DropZone from '../components/DropZone'
 import ProgressBar from '../components/ProgressBar'
+import PDFViewer from '../components/PDFViewer'
 import Card from '../components/Card'
 import PageHeader from '../components/PageHeader'
 import StepToolbar from '../components/StepToolbar'
@@ -11,9 +19,51 @@ import SectionLabel from '../components/SectionLabel'
 import { extractApi } from '../api/extract'
 import { triggerBlobDownload } from '../utils/download'
 import { useToastStore } from '../store/toastStore'
-import type { Operation, ExtractMode, ExtractOutputFormat } from '../types'
+import type {
+  Operation,
+  ExtractMode,
+  ExtractOutputFormat,
+  OcrLanguage,
+} from '../types'
 
 type Step = 'upload' | 'configure' | 'processing' | 'result'
+
+const MODES: {
+  value: ExtractMode
+  label: string
+  description: string
+  icon: typeof FileText
+}[] = [
+  {
+    value: 'text_classic',
+    label: 'Extraction classique',
+    description: 'Rapide, lit uniquement la couche texte deja presente.',
+    icon: FileText,
+  },
+  {
+    value: 'text_auto_ocr',
+    label: 'OCR automatique',
+    description: "OCR uniquement sur les pages scannees sans texte.",
+    icon: ScanText,
+  },
+  {
+    value: 'searchable_pdf',
+    label: 'PDF recherchable',
+    description: 'Transforme un scan en PDF au texte selectionnable.',
+    icon: ScanSearch,
+  },
+  {
+    value: 'images',
+    label: 'Images',
+    description: "Extrait toutes les images embarquees du document.",
+    icon: Images,
+  },
+]
+
+const isTextMode = (m: ExtractMode) =>
+  m === 'text_classic' || m === 'text_auto_ocr'
+const isOcrMode = (m: ExtractMode) =>
+  m === 'text_auto_ocr' || m === 'searchable_pdf'
 
 export default function Extract() {
   const toast = useToastStore()
@@ -23,8 +73,9 @@ export default function Extract() {
   const [step, setStep] = useState<Step>('upload')
   const [downloading, setDownloading] = useState(false)
 
-  const [mode, setMode] = useState<ExtractMode>('text')
+  const [mode, setMode] = useState<ExtractMode>('text_classic')
   const [outputFormat, setOutputFormat] = useState<ExtractOutputFormat>('txt')
+  const [ocrLanguage, setOcrLanguage] = useState<OcrLanguage>('fra')
   const [limitPages, setLimitPages] = useState(false)
   const [rangeStart, setRangeStart] = useState(1)
   const [rangeEnd, setRangeEnd] = useState(1)
@@ -57,8 +108,8 @@ export default function Extract() {
     if (
       step === 'result' &&
       operation?.status === 'success' &&
-      operation.extract_config?.extract_mode === 'text' &&
-      operation.extract_config?.output_format === 'txt' &&
+      isTextMode(mode) &&
+      outputFormat === 'txt' &&
       textPreview === null &&
       !textLoading &&
       operationId
@@ -70,7 +121,7 @@ export default function Extract() {
         .catch(() => setTextPreview(''))
         .finally(() => setTextLoading(false))
     }
-  }, [step, operation, textPreview, textLoading, operationId])
+  }, [step, operation, mode, outputFormat, textPreview, textLoading, operationId])
 
   const uploadMutation = useMutation({
     mutationFn: (files: File[]) => extractApi.create(files),
@@ -95,7 +146,8 @@ export default function Extract() {
       return extractApi
         .saveConfig(operationId!, {
           extract_mode: mode,
-          output_format: mode === 'text' ? outputFormat : undefined,
+          output_format: isTextMode(mode) ? outputFormat : undefined,
+          ocr_language: isOcrMode(mode) ? ocrLanguage : undefined,
           page_range,
         })
         .then(() => extractApi.start(operationId!))
@@ -110,8 +162,9 @@ export default function Extract() {
     setOperationId(null)
     setFileCount(0)
     setStep('upload')
-    setMode('text')
+    setMode('text_classic')
     setOutputFormat('txt')
+    setOcrLanguage('fra')
     setLimitPages(false)
     setRangeStart(1)
     setRangeEnd(1)
@@ -127,6 +180,8 @@ export default function Extract() {
       const filename =
         mode === 'images'
           ? 'images.zip'
+          : mode === 'searchable_pdf'
+          ? 'searchable.pdf'
           : outputFormat === 'docx'
           ? 'extracted.docx'
           : 'extracted.txt'
@@ -163,8 +218,8 @@ export default function Extract() {
     <main className="max-w-2xl mx-auto px-4 py-10">
       <PageHeader
         icon={FileSearch}
-        title="Extraction de contenu PDF"
-        description="Recuperez le texte ou les images contenus dans vos documents."
+        title="Extraction de contenu et OCR"
+        description="Recuperez le texte, transformez un scan en PDF recherchable, ou extrayez les images d'un document."
       />
 
       {step === 'upload' && (
@@ -184,38 +239,41 @@ export default function Extract() {
           />
 
           <div>
-            <SectionLabel>Mode d'extraction</SectionLabel>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setMode('text')}
-                className={[
-                  'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border text-sm font-medium transition-colors',
-                  mode === 'text'
-                    ? 'border-blue-500 bg-blue-50 text-blue-700'
-                    : 'border-slate-200 text-slate-600 hover:border-slate-300',
-                ].join(' ')}
-              >
-                <FileText size={14} />
-                Texte
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('images')}
-                className={[
-                  'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border text-sm font-medium transition-colors',
-                  mode === 'images'
-                    ? 'border-blue-500 bg-blue-50 text-blue-700'
-                    : 'border-slate-200 text-slate-600 hover:border-slate-300',
-                ].join(' ')}
-              >
-                <Images size={14} />
-                Images
-              </button>
+            <SectionLabel>Mode</SectionLabel>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {MODES.map((m) => (
+                <button
+                  key={m.value}
+                  type="button"
+                  onClick={() => setMode(m.value)}
+                  className={[
+                    'flex items-start gap-3 text-left px-3 py-2.5 rounded-lg border transition-colors',
+                    mode === m.value
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-slate-200 bg-white hover:border-slate-300',
+                  ].join(' ')}
+                >
+                  <m.icon
+                    size={16}
+                    className={[
+                      'shrink-0 mt-0.5',
+                      mode === m.value ? 'text-blue-600' : 'text-slate-400',
+                    ].join(' ')}
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-slate-800">
+                      {m.label}
+                    </span>
+                    <span className="block text-xs text-slate-500 mt-0.5">
+                      {m.description}
+                    </span>
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
 
-          {mode === 'text' && (
+          {isTextMode(mode) && (
             <div>
               <SectionLabel>Format de sortie</SectionLabel>
               <div className="flex gap-2">
@@ -232,6 +290,29 @@ export default function Extract() {
                     ].join(' ')}
                   >
                     {f === 'txt' ? 'Texte brut (.txt)' : 'Document Word (.docx)'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {isOcrMode(mode) && (
+            <div>
+              <SectionLabel>Langue de l'OCR</SectionLabel>
+              <div className="flex gap-2">
+                {(['fra', 'eng'] as const).map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => setOcrLanguage(lang)}
+                    className={[
+                      'flex-1 py-2 rounded-lg border text-sm font-medium transition-colors',
+                      ocrLanguage === lang
+                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                        : 'border-slate-200 text-slate-600 hover:border-slate-300',
+                    ].join(' ')}
+                  >
+                    {lang === 'fra' ? 'Francais' : 'English'}
                   </button>
                 ))}
               </div>
@@ -281,7 +362,7 @@ export default function Extract() {
       )}
 
       {step === 'processing' && (
-        <ProgressBar label="Extraction en cours..." />
+        <ProgressBar label="Traitement en cours..." />
       )}
 
       {step === 'result' && operationId && (
@@ -292,18 +373,43 @@ export default function Extract() {
             resetLabel="Nouvelle extraction"
           />
 
-          {mode === 'text' ? (
+          {mode === 'searchable_pdf' && (
+            <>
+              {typeof config?.ocr_pages_count === 'number' && (
+                <p className="text-xs text-slate-400 text-center">
+                  {config.ocr_pages_count} page
+                  {config.ocr_pages_count > 1 ? 's' : ''} traitee
+                  {config.ocr_pages_count > 1 ? 's' : ''} par OCR.
+                </p>
+              )}
+              <PDFViewer
+                url={extractApi.viewUrl(operationId)}
+                onDownload={handleDownload}
+                downloading={downloading}
+              />
+            </>
+          )}
+
+          {isTextMode(mode) && (
             <>
               {outputFormat === 'txt' ? (
                 <Card className="space-y-3">
-                  <SectionLabel>Apercu du texte extrait</SectionLabel>
+                  <div className="flex items-center justify-between">
+                    <SectionLabel>Apercu du texte extrait</SectionLabel>
+                    {mode === 'text_auto_ocr' &&
+                      typeof config?.ocr_pages_count === 'number' && (
+                        <span className="text-xs text-slate-400">
+                          {config.ocr_pages_count} page
+                          {config.ocr_pages_count > 1 ? 's' : ''} par OCR
+                        </span>
+                      )}
+                  </div>
                   {textLoading ? (
                     <p className="text-sm text-slate-400">Chargement...</p>
                   ) : config?.text_found === false ? (
                     <p className="text-sm text-slate-500">
-                      Aucun texte n'a ete detecte dans ce document. Il
-                      s'agit probablement d'un document scanne sans calque
-                      de texte.
+                      Aucun texte n'a ete detecte dans ce document, meme
+                      apres tentative de reconnaissance.
                     </p>
                   ) : (
                     <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap text-sm text-slate-700 bg-slate-50 rounded-lg p-4 border border-slate-100">
@@ -332,7 +438,9 @@ export default function Extract() {
                 {downloading ? 'Telechargement...' : 'Telecharger'}
               </button>
             </>
-          ) : (
+          )}
+
+          {mode === 'images' && (
             <>
               {config?.image_count === 0 ? (
                 <Card className="flex flex-col items-center gap-4 py-10">

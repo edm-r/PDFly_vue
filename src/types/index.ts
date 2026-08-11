@@ -7,6 +7,7 @@ export type OperationType =
   | 'rotate'
   | 'protect'
   | 'extract'
+  | 'metadata'
 export type WatermarkType = 'text' | 'image'
 export type WatermarkPosition =
   | 'center'
@@ -87,15 +88,54 @@ export interface ProtectConfig {
   allow_copying: boolean
 }
 
-export type ExtractMode = 'text' | 'images'
+export type ExtractMode =
+  | 'text_classic'
+  | 'text_auto_ocr'
+  | 'searchable_pdf'
+  | 'images'
 export type ExtractOutputFormat = 'txt' | 'docx'
+export type OcrLanguage = 'fra' | 'eng'
 
 export interface ExtractConfig {
   extract_mode: ExtractMode
   output_format: ExtractOutputFormat | null
+  ocr_language: OcrLanguage | null
   page_range: PageRange[]
   text_found: boolean | null
+  ocr_pages_count: number | null
   image_count: number | null
+}
+
+export type TargetFormat = 'a4' | 'letter' | 'first_page'
+
+export interface MergeConfig {
+  normalize_page_size: boolean
+  target_format: TargetFormat | null
+}
+
+export interface MergeConfigForm {
+  normalize_page_size: boolean
+  target_format?: TargetFormat
+}
+
+export interface OriginalMetadata {
+  title: string | null
+  author: string | null
+  subject: string | null
+  keywords: string | null
+  creator: string | null
+  producer: string | null
+  creation_date: string | null
+  modification_date: string | null
+}
+
+export interface MetadataConfig {
+  original_metadata: OriginalMetadata
+  clear_all: boolean
+  new_title: string | null
+  new_author: string | null
+  new_subject: string | null
+  new_keywords: string | null
 }
 
 export interface Operation {
@@ -107,12 +147,14 @@ export interface Operation {
   error_message: string | null
   input_files: InputFile[]
   output_files?: OutputFile[]
+  merge_config?: MergeConfig | null
   watermark_config?: WatermarkConfig | null
   compression_config?: CompressionConfig | null
   split_config?: SplitConfig | null
   rotate_config?: RotateConfig | null
   protect_config?: ProtectConfig | null
   extract_config?: ExtractConfig | null
+  metadata_config?: MetadataConfig | null
 }
 
 export interface WatermarkConfigForm {
@@ -150,5 +192,14 @@ export interface ProtectConfigForm {
 export interface ExtractConfigForm {
   extract_mode: ExtractMode
   output_format?: ExtractOutputFormat
+  ocr_language?: OcrLanguage
   page_range?: PageRange[]
+}
+
+export interface MetadataConfigForm {
+  clear_all: boolean
+  new_title?: string
+  new_author?: string
+  new_subject?: string
+  new_keywords?: string
 }

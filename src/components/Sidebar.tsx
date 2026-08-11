@@ -8,6 +8,7 @@ import {
   RotateCw,
   Lock,
   FileSearch,
+  Tags,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -19,6 +20,7 @@ const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/rotate', label: 'Rotation', icon: RotateCw },
   { to: '/protect', label: 'Protection', icon: Lock },
   { to: '/extract', label: 'Extraction', icon: FileSearch },
+  { to: '/metadata', label: 'Metadonnees', icon: Tags },
 ]
 
 export default function Sidebar() {

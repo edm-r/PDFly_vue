@@ -161,8 +161,12 @@ export default function Watermark() {
         rotation: data.rotation,
         position: data.position,
       }
+      // On persiste d'abord l'ordre affiche : la tache Celery concatene les
+      // fichiers selon order_index, pas selon l'ordre d'upload initial.
+      const order = localFiles.map((f, i) => ({ id: f.id, order_index: i }))
       return watermarkApi
-        .saveConfig(operationId!, cfg, imageFile)
+        .updateOrder(operationId!, order)
+        .then(() => watermarkApi.saveConfig(operationId!, cfg, imageFile))
         .then(() => watermarkApi.start(operationId!))
     },
     onSuccess: () => setStep('processing'),
@@ -238,6 +242,25 @@ export default function Watermark() {
     [] // eslint-disable-line
   )
 
+  const handleRemove = useCallback(
+    (id: string) => {
+      const previous = localFiles
+      setLocalFiles((prev) => prev.filter((f) => f.id !== id))
+      if (!operationId) return
+      // Suppression persistee cote serveur : sans cela, le fichier "retire"
+      // reste stocke en base et serait quand meme inclus dans le
+      // traitement au demarrage, qui travaille sur tous les InputFile
+      // persistes et non sur la liste affichee cote frontend.
+      watermarkApi.removeFile(operationId, id).catch((e) => {
+        setLocalFiles(previous)
+        const msg =
+          e?.response?.data?.error ?? 'Erreur lors de la suppression.'
+        toast.add('error', msg)
+      })
+    },
+    [operationId, localFiles, toast]
+  )
+
   const handleDownload = useCallback(async () => {
     if (!operationId) return
     setDownloading(true)
@@ -304,9 +327,7 @@ export default function Watermark() {
                 <FileList
                   files={localFiles}
                   onChange={setLocalFiles}
-                  onRemove={(id) =>
-                    setLocalFiles((prev) => prev.filter((f) => f.id !== id))
-                  }
+                  onRemove={handleRemove}
                 />
               </div>
 

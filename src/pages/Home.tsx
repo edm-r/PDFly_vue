@@ -7,6 +7,7 @@ import {
   RotateCw,
   Lock,
   FileSearch,
+  Tags,
   ShieldCheck,
 } from 'lucide-react'
 
@@ -62,10 +63,18 @@ const MODULES = [
   {
     to: '/extract',
     icon: FileSearch,
-    title: 'Extraction de contenu',
+    title: 'Extraction de contenu et OCR',
     description:
-      "Recuperez le texte (.txt ou .docx) ou toutes les images d'un document PDF.",
+      'Extrayez le texte, les images, ou transformez un scan en PDF recherchable grace a la reconnaissance optique de caracteres.',
     cta: 'Extraire du contenu',
+  },
+  {
+    to: '/metadata',
+    icon: Tags,
+    title: 'Metadonnees PDF',
+    description:
+      "Consultez, modifiez ou supprimez le titre, l'auteur et les autres metadonnees d'un document.",
+    cta: 'Gerer les metadonnees',
   },
 ]
 

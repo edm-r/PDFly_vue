@@ -15,6 +15,19 @@ export const watermarkApi = {
       .get<Operation>(`/watermark/operations/${id}`)
       .then((r) => r.data),
 
+  removeFile: (id: string, fileId: string): Promise<Operation> =>
+    client
+      .delete<Operation>(`/watermark/operations/${id}/files/${fileId}`)
+      .then((r) => r.data),
+
+  updateOrder: (
+    id: string,
+    order: { id: string; order_index: number }[]
+  ): Promise<Operation> =>
+    client
+      .patch<Operation>(`/watermark/operations/${id}/order`, { order })
+      .then((r) => r.data),
+
   saveConfig: (
     id: string,
     config: WatermarkConfigForm,

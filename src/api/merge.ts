@@ -1,5 +1,5 @@
 import client from './client'
-import type { Operation } from '../types'
+import type { Operation, MergeConfigForm } from '../types'
 
 export const mergeApi = {
   create: (files: File[]): Promise<Operation> => {
@@ -16,6 +16,11 @@ export const mergeApi = {
       .then((r) => r.data)
   },
 
+  removeFile: (id: string, fileId: string): Promise<Operation> =>
+    client
+      .delete<Operation>(`/merge/operations/${id}/files/${fileId}`)
+      .then((r) => r.data),
+
   get: (id: string): Promise<Operation> =>
     client.get<Operation>(`/merge/operations/${id}`).then((r) => r.data),
 
@@ -25,6 +30,11 @@ export const mergeApi = {
   ): Promise<Operation> =>
     client
       .patch<Operation>(`/merge/operations/${id}/order`, { order })
+      .then((r) => r.data),
+
+  saveConfig: (id: string, config: MergeConfigForm): Promise<Operation> =>
+    client
+      .post<Operation>(`/merge/operations/${id}/config`, config)
       .then((r) => r.data),
 
   start: (id: string): Promise<{ status: string }> =>

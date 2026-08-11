@@ -28,6 +28,8 @@ export const extractApi = {
       .get(`/extract/operations/${id}/view`, { responseType: 'text' })
       .then((r) => r.data as string),
 
+  viewUrl: (id: string) => `/api/extract/operations/${id}/view`,
+
   outputViewUrl: (id: string, outputId: string) =>
     `/api/extract/operations/${id}/outputs/${outputId}/view`,
 
