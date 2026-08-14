@@ -1,3 +1,5 @@
+'use client'
+
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react'
 import { useToastStore } from '../store/toastStore'
 import type { ToastType } from '../store/toastStore'

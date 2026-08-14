@@ -1,0 +1,22 @@
+# Sans ce fichier, `COPY . .` (stage builder, cf. Dockerfile) copie
+# litteralement tout le repertoire dans l'image, y compris .env : constate
+# en test reel (smoke-test MEP du 2026-08-12), les secrets reels qu'il
+# contient (BETTER_AUTH_SECRET, GOOGLE_CLIENT_SECRET, RESEND_API_KEY,
+# NEXT_PUBLIC_POSTHOG_KEY) se retrouvaient alors lisibles en clair dans
+# l'image `migrate-better-auth` (cible le stage `builder` directement,
+# donc sans le filtrage naturel qu'apporte un stage final ne copiant que
+# des fichiers precis comme le fait le stage `runner`).
+.env
+.env.*
+!.env.example
+
+node_modules
+.next
+.git
+.playwright-mcp
+npm-debug.log*
+
+# Artefacts locaux, jamais necessaires dans l'image.
+*.log
+.DS_Store
+coverage

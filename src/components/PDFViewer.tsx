@@ -1,13 +1,10 @@
 import { useState, useCallback } from 'react'
-import { Document, Page, pdfjs } from 'react-pdf'
+import { Document, Page } from 'react-pdf'
 import { ChevronLeft, ChevronRight, Download, Loader2 } from 'lucide-react'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
-
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString()
+import '../lib/pdfWorker'
+import { useDisableSessionRecording } from '../lib/useDisableSessionRecording'
 
 interface Props {
   url: string
@@ -16,6 +13,7 @@ interface Props {
 }
 
 export default function PDFViewer({ url, onDownload, downloading = false }: Props) {
+  useDisableSessionRecording()
   const [numPages, setNumPages] = useState<number>(0)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)

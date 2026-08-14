@@ -1,4 +1,7 @@
-import { Link, useLocation } from 'react-router-dom'
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import {
   Home as HomeIcon,
   FileStack,
@@ -9,8 +12,12 @@ import {
   Lock,
   FileSearch,
   Tags,
+  UserCircle,
+  LogIn,
+  LayoutDashboard,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useSession } from '../lib/auth-client'
 
 const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/merge', label: 'Fusion', icon: FileStack },
@@ -24,7 +31,8 @@ const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
 ]
 
 export default function Sidebar() {
-  const { pathname } = useLocation()
+  const pathname = usePathname()
+  const { data, isPending } = useSession()
 
   const linkClass = (active: boolean) =>
     [
@@ -38,7 +46,7 @@ export default function Sidebar() {
   return (
     <aside className="sticky top-0 h-screen shrink-0 w-16 md:w-60 bg-white border-r border-slate-200 flex flex-col">
       <Link
-        to="/"
+        href="/"
         className="flex items-center justify-center md:justify-start h-14 px-0 md:px-5 border-b border-slate-200 shrink-0"
       >
         <span className="hidden md:inline font-semibold text-slate-900 text-lg tracking-tight">
@@ -50,7 +58,7 @@ export default function Sidebar() {
       </Link>
 
       <nav className="flex-1 py-4 px-2 md:px-3 space-y-1 overflow-y-auto">
-        <Link to="/" title="Accueil" className={linkClass(pathname === '/')}>
+        <Link href="/" title="Accueil" className={linkClass(pathname === '/')}>
           <HomeIcon size={18} className="shrink-0" />
           <span className="hidden md:inline">Accueil</span>
         </Link>
@@ -58,7 +66,7 @@ export default function Sidebar() {
         {LINKS.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
-            to={to}
+            href={to}
             title={label}
             className={linkClass(pathname === to)}
           >
@@ -67,6 +75,43 @@ export default function Sidebar() {
           </Link>
         ))}
       </nav>
+
+      <div className="p-2 md:p-3 border-t border-slate-200 space-y-1">
+        {isPending ? null : data?.user ? (
+          <>
+            {(data.user.role === 'support' ||
+              data.user.role === 'super_admin') && (
+              <Link
+                href="/admin"
+                title="Administration"
+                className={linkClass(pathname.startsWith('/admin'))}
+              >
+                <LayoutDashboard size={18} className="shrink-0" />
+                <span className="hidden md:inline">Administration</span>
+              </Link>
+            )}
+            <Link
+              href="/account"
+              title="Mon compte"
+              className={linkClass(pathname === '/account')}
+            >
+              <UserCircle size={18} className="shrink-0" />
+              <span className="hidden md:inline truncate">
+                {data.user.name}
+              </span>
+            </Link>
+          </>
+        ) : (
+          <Link
+            href="/login"
+            title="Se connecter"
+            className={linkClass(pathname === '/login')}
+          >
+            <LogIn size={18} className="shrink-0" />
+            <span className="hidden md:inline">Se connecter</span>
+          </Link>
+        )}
+      </div>
     </aside>
   )
 }
