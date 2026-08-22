@@ -11,8 +11,9 @@ import PageHeader from '../../components/PageHeader'
 import StepToolbar from '../../components/StepToolbar'
 import ResultBanner from '../../components/ResultBanner'
 import SectionLabel from '../../components/SectionLabel'
+import AuthModal from '../../components/AuthModal'
 import { compressApi } from '../../api/compress'
-import { triggerBlobDownload } from '../../utils/download'
+import { useDownloadWithAuth } from '../../hooks/useDownloadWithAuth'
 import { useToastStore } from '../../store/toastStore'
 import type { Operation, CompressionLevel } from '../../types'
 
@@ -56,7 +57,6 @@ export default function Compress() {
   const [operationId, setOperationId] = useState<string | null>(null)
   const [step, setStep] = useState<Step>('upload')
   const [level, setLevel] = useState<CompressionLevel>('balanced')
-  const [downloading, setDownloading] = useState(false)
   const [fileCount, setFileCount] = useState(0)
 
   const { data: operation } = useQuery<Operation>({
@@ -113,28 +113,29 @@ export default function Compress() {
     setLevel('balanced')
   }, [])
 
-  const handleDownload = useCallback(async () => {
-    if (!operationId) return
-    setDownloading(true)
-    try {
-      const blob = await compressApi.download(operationId)
-      const filename = fileCount > 1 ? 'compressed.zip' : 'compressed.pdf'
-      await triggerBlobDownload(
-        blob,
-        filename,
-        'compress',
-        fileCount > 1 ? 'archive' : 'single'
-      )
+  const {
+    downloading,
+    handleDownload: downloadOperation,
+    showAuthModal,
+    closeAuthModal,
+    handleAuthenticated,
+    pendingOperationId,
+    moduleKey,
+  } = useDownloadWithAuth(compressApi.download, (id) => id, {
+    moduleKey: 'compress',
+    filename: () => (fileCount > 1 ? 'compressed.zip' : 'compressed.pdf'),
+    downloadType: () => (fileCount > 1 ? 'archive' : 'single'),
+    onSuccess: () => {
       toast.add('success', 'Fichier telecharge avec succes.')
       reset()
-    } catch (e) {
-      const msg =
-        e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-      toast.add('error', msg)
-    } finally {
-      setDownloading(false)
-    }
-  }, [operationId, fileCount, toast, reset])
+    },
+    onError: (msg) => toast.add('error', msg),
+  })
+
+  const handleDownload = useCallback(() => {
+    if (!operationId) return
+    downloadOperation(operationId)
+  }, [operationId, downloadOperation])
 
   const config = operation?.compression_config
   const reduction =
@@ -293,6 +294,15 @@ export default function Compress() {
             </Card>
           )}
         </div>
+      )}
+
+      {showAuthModal && (
+        <AuthModal
+          onClose={closeAuthModal}
+          onAuthenticated={handleAuthenticated}
+          moduleKey={moduleKey}
+          operationId={pendingOperationId}
+        />
       )}
     </main>
   )

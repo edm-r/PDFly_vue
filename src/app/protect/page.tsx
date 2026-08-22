@@ -11,8 +11,9 @@ import PageHeader from '../../components/PageHeader'
 import StepToolbar from '../../components/StepToolbar'
 import ResultBanner from '../../components/ResultBanner'
 import SectionLabel from '../../components/SectionLabel'
+import AuthModal from '../../components/AuthModal'
 import { protectApi } from '../../api/protect'
-import { triggerBlobDownload } from '../../utils/download'
+import { useDownloadWithAuth } from '../../hooks/useDownloadWithAuth'
 import { useToastStore } from '../../store/toastStore'
 import type { Operation, ProtectAction, EncryptionAlgorithm } from '../../types'
 
@@ -25,7 +26,6 @@ export default function Protect() {
   const [operationId, setOperationId] = useState<string | null>(null)
   const [fileCount, setFileCount] = useState(0)
   const [step, setStep] = useState<Step>('select-action')
-  const [downloading, setDownloading] = useState(false)
 
   const [password, setPassword] = useState('')
   const [ownerPassword, setOwnerPassword] = useState('')
@@ -104,33 +104,35 @@ export default function Protect() {
     setAllowCopying(true)
   }, [])
 
-  const handleDownload = useCallback(async () => {
-    if (!operationId) return
-    setDownloading(true)
-    try {
-      const blob = await protectApi.download(operationId)
-      const filename =
-        action === 'protect'
-          ? fileCount > 1
-            ? 'protected.zip'
-            : 'protected.pdf'
-          : 'unlocked.pdf'
-      await triggerBlobDownload(
-        blob,
-        filename,
-        'protect',
-        action === 'protect' && fileCount > 1 ? 'archive' : 'single'
-      )
+  const {
+    downloading,
+    handleDownload: downloadOperation,
+    showAuthModal,
+    closeAuthModal,
+    handleAuthenticated,
+    pendingOperationId,
+    moduleKey,
+  } = useDownloadWithAuth(protectApi.download, (id) => id, {
+    moduleKey: 'protect',
+    filename: () =>
+      action === 'protect'
+        ? fileCount > 1
+          ? 'protected.zip'
+          : 'protected.pdf'
+        : 'unlocked.pdf',
+    downloadType: () =>
+      action === 'protect' && fileCount > 1 ? 'archive' : 'single',
+    onSuccess: () => {
       toast.add('success', 'Fichier telecharge avec succes.')
       reset()
-    } catch (e) {
-      const msg =
-        e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-      toast.add('error', msg)
-    } finally {
-      setDownloading(false)
-    }
-  }, [operationId, action, fileCount, toast, reset])
+    },
+    onError: (msg) => toast.add('error', msg),
+  })
+
+  const handleDownload = useCallback(() => {
+    if (!operationId) return
+    downloadOperation(operationId)
+  }, [operationId, downloadOperation])
 
   const inputClass =
     'w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white'
@@ -384,6 +386,15 @@ export default function Protect() {
             />
           )}
         </div>
+      )}
+
+      {showAuthModal && (
+        <AuthModal
+          onClose={closeAuthModal}
+          onAuthenticated={handleAuthenticated}
+          moduleKey={moduleKey}
+          operationId={pendingOperationId}
+        />
       )}
     </main>
   )

@@ -21,6 +21,7 @@ import type { NextRequest } from 'next/server'
 // Node.js du conteneur (cf. section "Runtime" de la doc), donc
 // process.env y est lu a l'execution, jamais au build.
 const DJANGO_API_PREFIXES = [
+  'core',
   'merge',
   'watermark',
   'compress',
@@ -51,6 +52,7 @@ export function proxy(request: NextRequest) {
 // n'offre aucune garantie d'etre reconnue par cette analyse.
 export const config = {
   matcher: [
+    '/api/core/:path*',
     '/api/merge/:path*',
     '/api/watermark/:path*',
     '/api/compress/:path*',

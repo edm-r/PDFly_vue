@@ -11,8 +11,9 @@ import PageHeader from '../../components/PageHeader'
 import StepToolbar from '../../components/StepToolbar'
 import ResultBanner from '../../components/ResultBanner'
 import SectionLabel from '../../components/SectionLabel'
+import AuthModal from '../../components/AuthModal'
 import { metadataApi } from '../../api/metadata'
-import { triggerBlobDownload } from '../../utils/download'
+import { useDownloadWithAuth } from '../../hooks/useDownloadWithAuth'
 import { useToastStore } from '../../store/toastStore'
 import type { Operation, OriginalMetadata } from '../../types'
 
@@ -31,7 +32,6 @@ export default function Metadata() {
   const [operationId, setOperationId] = useState<string | null>(null)
   const [fileCount, setFileCount] = useState(0)
   const [step, setStep] = useState<Step>('upload')
-  const [downloading, setDownloading] = useState(false)
 
   const [clearAll, setClearAll] = useState(false)
   const [title, setTitle] = useState('')
@@ -116,28 +116,29 @@ export default function Metadata() {
     setOriginalMetadata(null)
   }, [])
 
-  const handleDownload = useCallback(async () => {
-    if (!operationId) return
-    setDownloading(true)
-    try {
-      const blob = await metadataApi.download(operationId)
-      const filename = fileCount > 1 ? 'cleaned.zip' : 'cleaned.pdf'
-      await triggerBlobDownload(
-        blob,
-        filename,
-        'metadata',
-        fileCount > 1 ? 'archive' : 'single'
-      )
+  const {
+    downloading,
+    handleDownload: downloadOperation,
+    showAuthModal,
+    closeAuthModal,
+    handleAuthenticated,
+    pendingOperationId,
+    moduleKey,
+  } = useDownloadWithAuth(metadataApi.download, (id) => id, {
+    moduleKey: 'metadata',
+    filename: () => (fileCount > 1 ? 'cleaned.zip' : 'cleaned.pdf'),
+    downloadType: () => (fileCount > 1 ? 'archive' : 'single'),
+    onSuccess: () => {
       toast.add('success', 'Fichier telecharge avec succes.')
       reset()
-    } catch (e) {
-      const msg =
-        e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-      toast.add('error', msg)
-    } finally {
-      setDownloading(false)
-    }
-  }, [operationId, fileCount, toast, reset])
+    },
+    onError: (msg) => toast.add('error', msg),
+  })
+
+  const handleDownload = useCallback(() => {
+    if (!operationId) return
+    downloadOperation(operationId)
+  }, [operationId, downloadOperation])
 
   const original = originalMetadata
   const inputClass =
@@ -306,6 +307,15 @@ export default function Metadata() {
             </Card>
           )}
         </div>
+      )}
+
+      {showAuthModal && (
+        <AuthModal
+          onClose={closeAuthModal}
+          onAuthenticated={handleAuthenticated}
+          moduleKey={moduleKey}
+          operationId={pendingOperationId}
+        />
       )}
     </main>
   )

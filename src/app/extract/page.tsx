@@ -18,8 +18,9 @@ import PageHeader from '../../components/PageHeader'
 import StepToolbar from '../../components/StepToolbar'
 import ResultBanner from '../../components/ResultBanner'
 import SectionLabel from '../../components/SectionLabel'
+import AuthModal from '../../components/AuthModal'
 import { extractApi } from '../../api/extract'
-import { triggerBlobDownload } from '../../utils/download'
+import { useDownloadWithAuth } from '../../hooks/useDownloadWithAuth'
 import { useToastStore } from '../../store/toastStore'
 import type {
   Operation,
@@ -73,7 +74,6 @@ export default function Extract() {
   const [operationId, setOperationId] = useState<string | null>(null)
   const [fileCount, setFileCount] = useState(0)
   const [step, setStep] = useState<Step>('upload')
-  const [downloading, setDownloading] = useState(false)
 
   const [mode, setMode] = useState<ExtractMode>('text_classic')
   const [outputFormat, setOutputFormat] = useState<ExtractOutputFormat>('txt')
@@ -174,49 +174,59 @@ export default function Extract() {
     setTextLoading(false)
   }, [])
 
-  const handleDownload = useCallback(async () => {
-    if (!operationId) return
-    setDownloading(true)
-    try {
-      const blob = await extractApi.download(operationId)
-      const filename =
-        mode === 'images'
-          ? 'images.zip'
-          : mode === 'searchable_pdf'
-          ? 'searchable.pdf'
-          : outputFormat === 'docx'
-          ? 'extracted.docx'
-          : 'extracted.txt'
-      await triggerBlobDownload(
-        blob,
-        filename,
-        'extract',
-        mode === 'images' ? 'archive' : 'single'
-      )
+  const {
+    downloading,
+    handleDownload: downloadOperation,
+    showAuthModal,
+    closeAuthModal,
+    handleAuthenticated,
+    pendingOperationId,
+    moduleKey,
+  } = useDownloadWithAuth(extractApi.download, (id) => id, {
+    moduleKey: 'extract',
+    filename: () =>
+      mode === 'images'
+        ? 'images.zip'
+        : mode === 'searchable_pdf'
+        ? 'searchable.pdf'
+        : outputFormat === 'docx'
+        ? 'extracted.docx'
+        : 'extracted.txt',
+    downloadType: () => (mode === 'images' ? 'archive' : 'single'),
+    onSuccess: () => {
       toast.add('success', 'Fichier telecharge avec succes.')
       reset()
-    } catch (e) {
-      const msg =
-        e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-      toast.add('error', msg)
-    } finally {
-      setDownloading(false)
-    }
-  }, [operationId, mode, outputFormat, toast, reset])
+    },
+    onError: (msg) => toast.add('error', msg),
+  })
+
+  const handleDownload = useCallback(() => {
+    if (!operationId) return
+    downloadOperation(operationId)
+  }, [operationId, downloadOperation])
+
+  const {
+    handleDownload: downloadImageRaw,
+    showAuthModal: showImageAuthModal,
+    closeAuthModal: closeImageAuthModal,
+    handleAuthenticated: handleImageAuthenticated,
+    pendingOperationId: imagePendingOperationId,
+    moduleKey: imageModuleKey,
+  } = useDownloadWithAuth(extractApi.downloadOutput, (id) => id, {
+    moduleKey: 'extract',
+    filename: (_id, outputId) =>
+      operation?.output_files?.find((o) => o.id === outputId)?.filename ??
+      'image.jpg',
+    onSuccess: () => {},
+    onError: (msg) => toast.add('error', msg),
+  })
 
   const handleDownloadImage = useCallback(
-    async (outputId: string, filename: string) => {
+    (outputId: string) => {
       if (!operationId) return
-      try {
-        const blob = await extractApi.downloadOutput(operationId, outputId)
-        await triggerBlobDownload(blob, filename, 'extract', 'single')
-      } catch (e) {
-        const msg =
-          e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-        toast.add('error', msg)
-      }
+      downloadImageRaw(operationId, outputId)
     },
-    [operationId, toast]
+    [operationId, downloadImageRaw]
   )
 
   const config = operation?.extract_config
@@ -478,9 +488,7 @@ export default function Extract() {
                             className="w-full aspect-square object-cover"
                           />
                           <button
-                            onClick={() =>
-                              handleDownloadImage(out.id, out.filename)
-                            }
+                            onClick={() => handleDownloadImage(out.id)}
                             className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/40 transition-colors opacity-0 group-hover:opacity-100"
                           >
                             <Download size={18} className="text-white" />
@@ -504,6 +512,23 @@ export default function Extract() {
             </>
           )}
         </div>
+      )}
+
+      {showAuthModal && (
+        <AuthModal
+          onClose={closeAuthModal}
+          onAuthenticated={handleAuthenticated}
+          moduleKey={moduleKey}
+          operationId={pendingOperationId}
+        />
+      )}
+      {showImageAuthModal && (
+        <AuthModal
+          onClose={closeImageAuthModal}
+          onAuthenticated={handleImageAuthenticated}
+          moduleKey={imageModuleKey}
+          operationId={imagePendingOperationId}
+        />
       )}
     </main>
   )

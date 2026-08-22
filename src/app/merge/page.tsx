@@ -12,8 +12,9 @@ import PageHeader from '../../components/PageHeader'
 import StepToolbar from '../../components/StepToolbar'
 import ResultBanner from '../../components/ResultBanner'
 import SectionLabel from '../../components/SectionLabel'
+import AuthModal from '../../components/AuthModal'
 import { mergeApi } from '../../api/merge'
-import { triggerBlobDownload } from '../../utils/download'
+import { useDownloadWithAuth } from '../../hooks/useDownloadWithAuth'
 import { useToastStore } from '../../store/toastStore'
 import type { Operation, InputFile, TargetFormat } from '../../types'
 
@@ -31,7 +32,6 @@ export default function Merge() {
   const [operationId, setOperationId] = useState<string | null>(null)
   const [localFiles, setLocalFiles] = useState<InputFile[]>([])
   const [step, setStep] = useState<Step>('upload')
-  const [downloading, setDownloading] = useState(false)
   const [normalizePageSize, setNormalizePageSize] = useState(false)
   const [targetFormat, setTargetFormat] = useState<TargetFormat>('a4')
 
@@ -139,22 +139,28 @@ export default function Merge() {
     setTargetFormat('a4')
   }, [])
 
-  const handleDownload = useCallback(async () => {
-    if (!operationId) return
-    setDownloading(true)
-    try {
-      const blob = await mergeApi.download(operationId)
-      await triggerBlobDownload(blob, 'merged.pdf', 'merge')
+  const {
+    downloading,
+    handleDownload: downloadOperation,
+    showAuthModal,
+    closeAuthModal,
+    handleAuthenticated,
+    pendingOperationId,
+    moduleKey,
+  } = useDownloadWithAuth(mergeApi.download, (id) => id, {
+    moduleKey: 'merge',
+    filename: 'merged.pdf',
+    onSuccess: () => {
       toast.add('success', 'Fichier telecharge avec succes.')
       reset()
-    } catch (e) {
-      const msg =
-        e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-      toast.add('error', msg)
-    } finally {
-      setDownloading(false)
-    }
-  }, [operationId, toast, reset])
+    },
+    onError: (msg) => toast.add('error', msg),
+  })
+
+  const handleDownload = useCallback(() => {
+    if (!operationId) return
+    downloadOperation(operationId)
+  }, [operationId, downloadOperation])
 
   return (
     <main className="max-w-2xl mx-auto px-4 py-10">
@@ -258,6 +264,15 @@ export default function Merge() {
             downloading={downloading}
           />
         </div>
+      )}
+
+      {showAuthModal && (
+        <AuthModal
+          onClose={closeAuthModal}
+          onAuthenticated={handleAuthenticated}
+          moduleKey={moduleKey}
+          operationId={pendingOperationId}
+        />
       )}
     </main>
   )

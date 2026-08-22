@@ -21,8 +21,9 @@ import PageHeader from '../../components/PageHeader'
 import StepToolbar from '../../components/StepToolbar'
 import ResultBanner from '../../components/ResultBanner'
 import SectionLabel from '../../components/SectionLabel'
+import AuthModal from '../../components/AuthModal'
 import { watermarkApi } from '../../api/watermark'
-import { triggerBlobDownload } from '../../utils/download'
+import { useDownloadWithAuth } from '../../hooks/useDownloadWithAuth'
 import { useDisableSessionRecording } from '../../lib/useDisableSessionRecording'
 import { useToastStore } from '../../store/toastStore'
 import type { Operation, InputFile, WatermarkConfigForm } from '../../types'
@@ -99,7 +100,6 @@ export default function Watermark() {
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewPage, setPreviewPage] = useState(1)
   const [previewTotalPages, setPreviewTotalPages] = useState(1)
-  const [downloading, setDownloading] = useState(false)
 
   const {
     register,
@@ -270,30 +270,7 @@ export default function Watermark() {
     [operationId, localFiles, toast]
   )
 
-  const handleDownload = useCallback(async () => {
-    if (!operationId) return
-    setDownloading(true)
-    try {
-      const blob = await watermarkApi.download(operationId)
-      await triggerBlobDownload(blob, 'watermarked.pdf', 'watermark')
-      toast.add('success', 'Fichier telecharge avec succes.')
-      setStep('upload')
-      setOperationId(null)
-      setLocalFiles([])
-      setPreviewUrl(null)
-      setPreviewPage(1)
-      setPreviewTotalPages(1)
-      setImageFile(null)
-    } catch (e) {
-      const msg =
-        e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-      toast.add('error', msg)
-    } finally {
-      setDownloading(false)
-    }
-  }, [operationId, toast])
-
-  const reset = () => {
+  const reset = useCallback(() => {
     setStep('upload')
     setOperationId(null)
     setLocalFiles([])
@@ -301,7 +278,30 @@ export default function Watermark() {
     setPreviewPage(1)
     setPreviewTotalPages(1)
     setImageFile(null)
-  }
+  }, [])
+
+  const {
+    downloading,
+    handleDownload: downloadOperation,
+    showAuthModal,
+    closeAuthModal,
+    handleAuthenticated,
+    pendingOperationId,
+    moduleKey,
+  } = useDownloadWithAuth(watermarkApi.download, (id) => id, {
+    moduleKey: 'watermark',
+    filename: 'watermarked.pdf',
+    onSuccess: () => {
+      toast.add('success', 'Fichier telecharge avec succes.')
+      reset()
+    },
+    onError: (msg) => toast.add('error', msg),
+  })
+
+  const handleDownload = useCallback(() => {
+    if (!operationId) return
+    downloadOperation(operationId)
+  }, [operationId, downloadOperation])
 
   return (
     <main className="max-w-5xl mx-auto px-4 py-10">
@@ -565,6 +565,15 @@ export default function Watermark() {
             downloading={downloading}
           />
         </div>
+      )}
+
+      {showAuthModal && (
+        <AuthModal
+          onClose={closeAuthModal}
+          onAuthenticated={handleAuthenticated}
+          moduleKey={moduleKey}
+          operationId={pendingOperationId}
+        />
       )}
     </main>
   )

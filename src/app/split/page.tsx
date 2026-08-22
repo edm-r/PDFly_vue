@@ -12,8 +12,9 @@ import PageHeader from '../../components/PageHeader'
 import StepToolbar from '../../components/StepToolbar'
 import ResultBanner from '../../components/ResultBanner'
 import SectionLabel from '../../components/SectionLabel'
+import AuthModal from '../../components/AuthModal'
 import { splitApi } from '../../api/split'
-import { triggerBlobDownload } from '../../utils/download'
+import { useDownloadWithAuth } from '../../hooks/useDownloadWithAuth'
 import { useToastStore } from '../../store/toastStore'
 import type { Operation, SplitMode, PageRange } from '../../types'
 
@@ -30,10 +31,6 @@ export default function Split() {
   const [operationId, setOperationId] = useState<string | null>(null)
   const [fileId, setFileId] = useState<string | null>(null)
   const [step, setStep] = useState<Step>('upload')
-  const [downloading, setDownloading] = useState(false)
-  const [downloadingOutputId, setDownloadingOutputId] = useState<
-    string | null
-  >(null)
   const [selectedOutputId, setSelectedOutputId] = useState<string | null>(
     null
   )
@@ -185,40 +182,62 @@ export default function Split() {
       ? everyN >= 1
       : selectedPages.size > 0
 
+  const [downloadingOutputId, setDownloadingOutputId] = useState<
+    string | null
+  >(null)
+
+  const {
+    handleDownload: downloadOutputRaw,
+    showAuthModal: showOutputAuthModal,
+    closeAuthModal: closeOutputAuthModal,
+    handleAuthenticated: handleOutputAuthenticated,
+    pendingOperationId: outputPendingOperationId,
+    moduleKey: outputModuleKey,
+  } = useDownloadWithAuth(splitApi.downloadOutput, (id) => id, {
+    moduleKey: 'split',
+    filename: (_id, outputId) =>
+      operation?.output_files?.find((o) => o.id === outputId)?.filename ??
+      'fichier.pdf',
+    onSuccess: () => {},
+    onError: (msg) => toast.add('error', msg),
+  })
+
   const handleDownloadOutput = useCallback(
-    async (outputId: string, filename: string) => {
+    async (outputId: string) => {
       if (!operationId) return
       setDownloadingOutputId(outputId)
       try {
-        const blob = await splitApi.downloadOutput(operationId, outputId)
-        await triggerBlobDownload(blob, filename, 'split', 'single')
-      } catch (e) {
-        const msg =
-          e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-        toast.add('error', msg)
+        await downloadOutputRaw(operationId, outputId)
       } finally {
         setDownloadingOutputId(null)
       }
     },
-    [operationId, toast]
+    [operationId, downloadOutputRaw]
   )
 
-  const handleDownloadAll = useCallback(async () => {
-    if (!operationId) return
-    setDownloading(true)
-    try {
-      const blob = await splitApi.download(operationId)
-      await triggerBlobDownload(blob, 'split.zip', 'split', 'archive')
+  const {
+    downloading,
+    handleDownload: downloadAllOperation,
+    showAuthModal,
+    closeAuthModal,
+    handleAuthenticated,
+    pendingOperationId,
+    moduleKey,
+  } = useDownloadWithAuth(splitApi.download, (id) => id, {
+    moduleKey: 'split',
+    filename: 'split.zip',
+    downloadType: 'archive',
+    onSuccess: () => {
       toast.add('success', 'Archive telechargee avec succes.')
       reset()
-    } catch (e) {
-      const msg =
-        e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-      toast.add('error', msg)
-    } finally {
-      setDownloading(false)
-    }
-  }, [operationId, toast, reset])
+    },
+    onError: (msg) => toast.add('error', msg),
+  })
+
+  const handleDownloadAll = useCallback(() => {
+    if (!operationId) return
+    downloadAllOperation(operationId)
+  }, [operationId, downloadAllOperation])
 
   return (
     <main className="max-w-3xl mx-auto px-4 py-10">
@@ -421,7 +440,7 @@ export default function Split() {
                   )}
                 </button>
                 <button
-                  onClick={() => handleDownloadOutput(out.id, out.filename)}
+                  onClick={() => handleDownloadOutput(out.id)}
                   disabled={downloadingOutputId === out.id}
                   className="shrink-0 text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-50"
                 >
@@ -436,12 +455,7 @@ export default function Split() {
           {selectedOutputId && (
             <PDFViewer
               url={splitApi.outputViewUrl(operationId, selectedOutputId)}
-              onDownload={() => {
-                const out = operation.output_files?.find(
-                  (o) => o.id === selectedOutputId
-                )
-                if (out) handleDownloadOutput(out.id, out.filename)
-              }}
+              onDownload={() => handleDownloadOutput(selectedOutputId)}
               downloading={downloadingOutputId === selectedOutputId}
             />
           )}
@@ -454,6 +468,23 @@ export default function Split() {
             {downloading ? 'Telechargement...' : "Telecharger tout (ZIP)"}
           </button>
         </div>
+      )}
+
+      {showOutputAuthModal && (
+        <AuthModal
+          onClose={closeOutputAuthModal}
+          onAuthenticated={handleOutputAuthenticated}
+          moduleKey={outputModuleKey}
+          operationId={outputPendingOperationId}
+        />
+      )}
+      {showAuthModal && (
+        <AuthModal
+          onClose={closeAuthModal}
+          onAuthenticated={handleAuthenticated}
+          moduleKey={moduleKey}
+          operationId={pendingOperationId}
+        />
       )}
     </main>
   )

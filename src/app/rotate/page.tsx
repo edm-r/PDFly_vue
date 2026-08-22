@@ -12,8 +12,9 @@ import PageHeader from '../../components/PageHeader'
 import StepToolbar from '../../components/StepToolbar'
 import ResultBanner from '../../components/ResultBanner'
 import SectionLabel from '../../components/SectionLabel'
+import AuthModal from '../../components/AuthModal'
 import { rotateApi } from '../../api/rotate'
-import { triggerBlobDownload } from '../../utils/download'
+import { useDownloadWithAuth } from '../../hooks/useDownloadWithAuth'
 import { useToastStore } from '../../store/toastStore'
 import type { Operation, RotationMode } from '../../types'
 
@@ -25,7 +26,6 @@ export default function Rotate() {
   const toast = useToastStore()
   const [operationId, setOperationId] = useState<string | null>(null)
   const [step, setStep] = useState<Step>('upload')
-  const [downloading, setDownloading] = useState(false)
 
   const [files, setFiles] = useState<
     { id: string; original_filename: string; order_index: number }[]
@@ -107,22 +107,28 @@ export default function Rotate() {
     setPageCounts({})
   }, [])
 
-  const handleDownload = useCallback(async () => {
-    if (!operationId) return
-    setDownloading(true)
-    try {
-      const blob = await rotateApi.download(operationId)
-      await triggerBlobDownload(blob, 'rotated.pdf', 'rotate')
+  const {
+    downloading,
+    handleDownload: downloadOperation,
+    showAuthModal,
+    closeAuthModal,
+    handleAuthenticated,
+    pendingOperationId,
+    moduleKey,
+  } = useDownloadWithAuth(rotateApi.download, (id) => id, {
+    moduleKey: 'rotate',
+    filename: 'rotated.pdf',
+    onSuccess: () => {
       toast.add('success', 'Fichier telecharge avec succes.')
       reset()
-    } catch (e) {
-      const msg =
-        e instanceof Error ? e.message : 'Erreur lors du telechargement.'
-      toast.add('error', msg)
-    } finally {
-      setDownloading(false)
-    }
-  }, [operationId, toast, reset])
+    },
+    onError: (msg) => toast.add('error', msg),
+  })
+
+  const handleDownload = useCallback(() => {
+    if (!operationId) return
+    downloadOperation(operationId)
+  }, [operationId, downloadOperation])
 
   // Decalage de numerotation globale par fichier, requis pour que les
   // rotations par page correspondent a l'ordre de concatenation cote
@@ -305,6 +311,15 @@ export default function Rotate() {
             downloading={downloading}
           />
         </div>
+      )}
+
+      {showAuthModal && (
+        <AuthModal
+          onClose={closeAuthModal}
+          onAuthenticated={handleAuthenticated}
+          moduleKey={moduleKey}
+          operationId={pendingOperationId}
+        />
       )}
     </main>
   )
