@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { Gauge, FileArchive, ScanText } from 'lucide-react'
+import Link from 'next/link'
+import { Gauge, FileArchive, ScanText, Lock } from 'lucide-react'
 import DropZone from '../../components/DropZone'
 import ProgressBar from '../../components/ProgressBar'
 import PDFViewer from '../../components/PDFViewer'
@@ -13,6 +14,7 @@ import ResultBanner from '../../components/ResultBanner'
 import SectionLabel from '../../components/SectionLabel'
 import AuthModal from '../../components/AuthModal'
 import { compressApi } from '../../api/compress'
+import { accountApi } from '../../api/account'
 import { useDownloadWithAuth } from '../../hooks/useDownloadWithAuth'
 import { useToastStore } from '../../store/toastStore'
 import type { Operation, CompressionLevel } from '../../types'
@@ -23,26 +25,31 @@ const LEVELS: {
   value: CompressionLevel
   label: string
   description: string
+  proOnly: boolean
 }[] = [
   {
     value: 'low',
     label: 'Faible',
     description: "Qualite d'image preservee, gain modere",
+    proOnly: false,
   },
   {
     value: 'balanced',
     label: 'Equilibre',
     description: 'Compromis recommande entre qualite et taille',
+    proOnly: false,
   },
   {
     value: 'maximum',
     label: 'Maximal',
     description: "Reduction la plus agressive, qualite d'image reduite",
+    proOnly: true,
   },
   {
     value: 'lossless',
     label: 'Sans perte',
     description: 'Optimisation de structure uniquement, aucune perte',
+    proOnly: true,
   },
 ]
 
@@ -58,6 +65,12 @@ export default function Compress() {
   const [step, setStep] = useState<Step>('upload')
   const [level, setLevel] = useState<CompressionLevel>('balanced')
   const [fileCount, setFileCount] = useState(0)
+
+  const { data: usage } = useQuery({
+    queryKey: ['account', 'usage'],
+    queryFn: () => accountApi.usage(),
+  })
+  const isPro = usage?.plan === 'pro'
 
   const { data: operation } = useQuery<Operation>({
     queryKey: ['compress', operationId],
@@ -173,41 +186,65 @@ export default function Compress() {
           <div>
             <SectionLabel>Niveau de compression</SectionLabel>
             <div className="space-y-2">
-              {LEVELS.map((l) => (
-                <button
-                  key={l.value}
-                  type="button"
-                  onClick={() => setLevel(l.value)}
-                  className={[
-                    'w-full flex items-start gap-3 text-left px-4 py-3 rounded-xl border transition-colors',
-                    level === l.value
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-slate-200 bg-white hover:border-slate-300',
-                  ].join(' ')}
-                >
-                  <span
+              {LEVELS.map((l) => {
+                const locked = l.proOnly && !isPro
+                return (
+                  <button
+                    key={l.value}
+                    type="button"
+                    onClick={() => !locked && setLevel(l.value)}
+                    disabled={locked}
                     className={[
-                      'mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0',
-                      level === l.value
-                        ? 'border-blue-500'
-                        : 'border-slate-300',
+                      'w-full flex items-start gap-3 text-left px-4 py-3 rounded-xl border transition-colors',
+                      locked
+                        ? 'border-slate-200 bg-slate-50 cursor-not-allowed opacity-70'
+                        : level === l.value
+                          ? 'border-blue-500 bg-blue-50'
+                          : 'border-slate-200 bg-white hover:border-slate-300',
                     ].join(' ')}
                   >
-                    {level === l.value && (
-                      <span className="w-2 h-2 rounded-full bg-blue-500" />
-                    )}
-                  </span>
-                  <span>
-                    <p className="text-sm font-medium text-slate-800">
-                      {l.label}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {l.description}
-                    </p>
-                  </span>
-                </button>
-              ))}
+                    <span
+                      className={[
+                        'mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0',
+                        !locked && level === l.value
+                          ? 'border-blue-500'
+                          : 'border-slate-300',
+                      ].join(' ')}
+                    >
+                      {!locked && level === l.value && (
+                        <span className="w-2 h-2 rounded-full bg-blue-500" />
+                      )}
+                    </span>
+                    <span className="flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <p className="text-sm font-medium text-slate-800">
+                          {l.label}
+                        </p>
+                        {l.proOnly && (
+                          <Lock size={12} className="text-slate-400" />
+                        )}
+                      </span>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {l.description}
+                      </p>
+                      {locked && (
+                        <p className="text-xs text-blue-600 mt-1">
+                          Reserve au palier Pro
+                        </p>
+                      )}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
+            {!isPro && (
+              <p className="text-xs text-slate-400 mt-3">
+                <Link href="/account" className="text-blue-600 hover:text-blue-700">
+                  Voir mon palier
+                </Link>{' '}
+                pour debloquer les niveaux Maximal et Sans perte.
+              </p>
+            )}
           </div>
 
           <button

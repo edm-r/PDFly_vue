@@ -30,6 +30,7 @@ const DJANGO_API_PREFIXES = [
   'protect',
   'extract',
   'metadata',
+  'accounts',
   'admin',
 ]
 
@@ -61,6 +62,7 @@ export const config = {
     '/api/protect/:path*',
     '/api/extract/:path*',
     '/api/metadata/:path*',
+    '/api/accounts/:path*',
     '/api/admin/:path*',
   ],
 }
