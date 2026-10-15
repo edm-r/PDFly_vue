@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { CheckCircle2, Loader2, AlertCircle, Download } from 'lucide-react'
 import Card from '../../../components/Card'
@@ -24,7 +24,7 @@ import client from '../../../api/client'
 
 type Status = 'claiming' | 'ready' | 'error'
 
-export default function AuthResume() {
+function AuthResumeContent() {
   const searchParams = useSearchParams()
   const operationId = searchParams.get('operation')
   const moduleKey = searchParams.get('module')
@@ -111,5 +111,23 @@ export default function AuthResume() {
         )}
       </Card>
     </main>
+  )
+}
+
+export default function AuthResume() {
+  // useSearchParams() n'a de valeur qu'au rendu client (query string de
+  // la requete du navigateur) : Next.js exige donc une limite Suspense
+  // autour de tout composant qui l'utilise pour pouvoir prerendre le
+  // reste de la page statiquement (`next build` echoue sinon avec
+  // "useSearchParams() should be wrapped in a suspense boundary" -
+  // constate en test reel, invisible en dev car `next dev` ne prerend
+  // jamais). Le fallback ci-dessous est quasi instantane : il ne
+  // s'affiche que le temps de l'hydratation initiale, jamais pendant
+  // l'appel reseau de rattachement (gere par AuthResumeContent lui-meme
+  // via son propre etat 'claiming').
+  return (
+    <Suspense fallback={null}>
+      <AuthResumeContent />
+    </Suspense>
   )
 }
