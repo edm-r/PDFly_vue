@@ -1,0 +1,6 @@
+Manrope ExtraBold — famille employée dans le logotype Figma.
+Le kit contient uniquement des tracés vectoriels, aucun fichier de police Manrope.
+Référence : https://fonts.google.com/specimen/Manrope
+Sources de la distribution Google Fonts : https://github.com/googlefonts/manrope
+Licence de la distribution Google Fonts : https://github.com/google/fonts/blob/main/ofl/manrope/OFL.txt
+Consulté le 26 octobre 2026.

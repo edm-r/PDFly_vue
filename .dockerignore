@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+node_modules
+brand/
+dist
+coverage
+*.log
+.DS_Store

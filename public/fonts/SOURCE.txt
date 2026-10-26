@@ -1,0 +1,7 @@
+Inter variable 4.1, upright (weights 100–900)
+Project: https://rsms.me/inter/
+Original file: https://rsms.me/inter/font-files/InterVariable.woff2?v=4.1
+Original license: https://raw.githubusercontent.com/rsms/inter/master/LICENSE.txt
+Retrieved: 2026-10-26
+License: SIL Open Font License 1.1; see OFL-Inter.txt alongside this file.
+The font is distributed unchanged and served from PDFly's own origin.

@@ -11,6 +11,7 @@ import {
   Tags,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import BrandLogo from './BrandLogo'
 
 const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/merge', label: 'Fusion', icon: FileStack },
@@ -39,18 +40,24 @@ export default function Sidebar() {
     <aside className="sticky top-0 h-screen shrink-0 w-16 md:w-60 bg-white border-r border-slate-200 flex flex-col">
       <Link
         to="/"
-        className="flex items-center justify-center md:justify-start h-14 px-0 md:px-5 border-b border-slate-200 shrink-0"
+        aria-label="PDFly — Accueil"
+        className="flex items-center justify-center md:justify-start h-16 px-0 md:px-5 border-b border-slate-200 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-blue-600"
       >
-        <span className="hidden md:inline font-semibold text-slate-900 text-lg tracking-tight">
-          PDFly
-        </span>
-        <span className="md:hidden font-semibold text-slate-900 text-lg">
-          P
-        </span>
+        <BrandLogo
+          compactOnMobile
+          decorative
+          className="h-8 w-8 md:h-[39px] md:w-[124px]"
+        />
       </Link>
 
-      <nav className="flex-1 py-4 px-2 md:px-3 space-y-1 overflow-y-auto">
-        <Link to="/" title="Accueil" className={linkClass(pathname === '/')}>
+      <nav aria-label="Outils PDF" className="flex-1 py-4 px-2 md:px-3 space-y-1 overflow-y-auto">
+        <Link
+          to="/"
+          title="Accueil"
+          aria-label="Accueil"
+          aria-current={pathname === '/' ? 'page' : undefined}
+          className={linkClass(pathname === '/')}
+        >
           <HomeIcon size={18} className="shrink-0" />
           <span className="hidden md:inline">Accueil</span>
         </Link>
@@ -60,6 +67,8 @@ export default function Sidebar() {
             key={to}
             to={to}
             title={label}
+            aria-label={label}
+            aria-current={pathname === to ? 'page' : undefined}
             className={linkClass(pathname === to)}
           >
             <Icon size={18} className="shrink-0" />

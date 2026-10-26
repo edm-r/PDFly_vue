@@ -1,0 +1,84 @@
+{
+  "fileKey": "oKwWPWDJpijGcwrIrkBTEx",
+  "sessionId": "c7041714-33dc-4598-8239-8c4cc9cef250",
+  "pageId": "0:1",
+  "scope": "PDFly brand identity only: logo variants, seven colors, icons, typography, usage guidelines and export kit",
+  "variables": {
+    "Blue": "VariableID:2:3",
+    "Navy": "VariableID:2:4",
+    "Mint": "VariableID:2:5",
+    "Cloud": "VariableID:2:6",
+    "White": "VariableID:2:7",
+    "Slate": "VariableID:2:8",
+    "Black": "VariableID:2:9"
+  },
+  "masters": {
+    "marks": [
+      "2:10",
+      "2:26",
+      "2:42"
+    ],
+    "logos": [
+      "2:14",
+      "2:30",
+      "2:46"
+    ],
+    "stacked": [
+      "2:20",
+      "2:36",
+      "2:52"
+    ]
+  },
+  "boards": [
+    "2:61",
+    "4:51",
+    "4:95",
+    "4:123",
+    "4:158"
+  ],
+  "fonts": [
+    {
+      "family": "Manrope",
+      "style": "ExtraBold"
+    },
+    {
+      "family": "Inter",
+      "style": "Regular"
+    },
+    {
+      "family": "Inter",
+      "style": "Medium"
+    },
+    {
+      "family": "Inter",
+      "style": "Semi Bold"
+    }
+  ],
+  "assets": {
+    "favicon": "4:28",
+    "app": "4:33",
+    "social": "4:38"
+  },
+  "white": [
+    "8:89",
+    "8:93",
+    "8:99"
+  ],
+  "masterDimensions": {
+    "logo": [
+      219,
+      68
+    ],
+    "symbol": [
+      64,
+      64
+    ],
+    "stacked": [
+      117,
+      164
+    ]
+  },
+  "figmaUrl": "https://www.figma.com/design/oKwWPWDJpijGcwrIrkBTEx",
+  "version": "1.0",
+  "date": "2026-10-26"
+}

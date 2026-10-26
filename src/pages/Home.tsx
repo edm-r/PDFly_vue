@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import BrandLogo from '../components/BrandLogo'
 import {
   FileStack,
   Stamp,
@@ -82,8 +83,8 @@ export default function Home() {
   return (
     <main className="max-w-5xl mx-auto px-4 py-16">
       <div className="text-center mb-14">
-        <h1 className="text-4xl font-semibold text-slate-900 tracking-tight mb-3">
-          PDFly
+        <h1 className="mb-5">
+          <BrandLogo className="mx-auto h-14 w-[180px] sm:h-16 sm:w-[206px]" />
         </h1>
         <p className="text-lg text-slate-500 max-w-xl mx-auto">
           Manipulez vos documents PDF directement dans votre navigateur, sans

@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "PDFly — Vos PDF, simplement.",
+  "short_name": "PDFly",
+  "description": "Fusionnez, compressez et transformez vos documents PDF sans compte.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F8FC",
+  "theme_color": "#2457E6",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
