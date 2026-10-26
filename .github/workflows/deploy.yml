@@ -1,0 +1,99 @@
+name: PDFly frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    name: Frontend build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le commit à valider
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Installer les dépendances et vérifier TypeScript/Vite
+        # Même version majeure de Node que le Dockerfile de production.
+        # Le lint global présente des erreurs préexistantes ; voir PDFly_deploy/workflows/README.md.
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$GITHUB_WORKSPACE:/app" \
+            --workdir /app \
+            --env npm_config_cache=/tmp/npm-cache \
+            --env npm_config_userconfig=/tmp/pdfly-npmrc \
+            node:24-alpine sh -ec '
+              npm ci --no-audit --no-fund
+              npm run build
+            '
+
+  deploy:
+    name: Déployer frontend
+    needs: validate
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    concurrency:
+      group: pdfly-frontend-production
+      cancel-in-progress: false
+    steps:
+      # Aucun checkout ici : la commande forcée du serveur valide la cible et le SHA.
+      - name: Appeler le déploiement ciblé sur le serveur
+        env:
+          PDFLY_SSH_HOST: ${{ secrets.PDFLY_SSH_HOST }}
+          PDFLY_SSH_USER: ${{ secrets.PDFLY_SSH_USER }}
+          PDFLY_SSH_PORT: ${{ secrets.PDFLY_SSH_PORT }}
+          PDFLY_SSH_PRIVATE_KEY: ${{ secrets.PDFLY_SSH_PRIVATE_KEY }}
+          PDFLY_SSH_KNOWN_HOSTS: ${{ secrets.PDFLY_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${PDFLY_SSH_HOST:?Secret PDFLY_SSH_HOST manquant}"
+          : "${PDFLY_SSH_USER:?Secret PDFLY_SSH_USER manquant}"
+          : "${PDFLY_SSH_PRIVATE_KEY:?Secret PDFLY_SSH_PRIVATE_KEY manquant}"
+          : "${PDFLY_SSH_KNOWN_HOSTS:?Secret PDFLY_SSH_KNOWN_HOSTS manquant}"
+          ssh_port="${PDFLY_SSH_PORT:-22}"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PDFLY_SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ "$PDFLY_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$ssh_port" =~ ^[0-9]{1,5}$ ]]
+          (( 10#$ssh_port >= 1 && 10#$ssh_port <= 65535 ))
+
+          umask 077
+          ssh_dir=$(mktemp -d "$RUNNER_TEMP/pdfly-ssh.XXXXXX")
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$PDFLY_SSH_PRIVATE_KEY" | tr -d '\r' > "$ssh_dir/key"
+          printf '%s\n' "$PDFLY_SSH_KNOWN_HOSTS" | tr -d '\r' > "$ssh_dir/known_hosts"
+          host_lookup="$PDFLY_SSH_HOST"
+          if [[ "$ssh_port" != 22 ]]; then
+            host_lookup="[$PDFLY_SSH_HOST]:$ssh_port"
+          fi
+          ssh-keygen -F "$host_lookup" -f "$ssh_dir/known_hosts" > /dev/null
+
+          ssh -T \
+            -p "$ssh_port" -l "$PDFLY_SSH_USER" \
+            -i "$ssh_dir/key" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=4 \
+            "$PDFLY_SSH_HOST" \
+            "deploy frontend $GITHUB_SHA"
